@@ -252,3 +252,19 @@ fn keep_bars_hides_the_system_scope() {
         .collect();
     assert_eq!(scopes, vec![Scope::Menus, Scope::Extras, Scope::All]);
 }
+
+#[test]
+fn moving_the_selection_doesnt_shift_row_text() {
+    let (p, _) = recording();
+    let mut rt = runtime(p);
+    // The six Apple items, two with shortcuts, all on screen without scrolling.
+    let rest: Vec<_> = (1..7).map(|i| rt.find(&format!("title-{i}")).unwrap()).collect();
+    for k in std::iter::repeat_n(Key::Down, 5).chain(std::iter::repeat_n(Key::Up, 5)) {
+        rt.key(KeyEvent { key: k.clone(), mods: Mods::default() });
+        for f in 0..20 {
+            rt.frame(1.0 / 120.0);
+            let now: Vec<_> = (1..7).map(|i| rt.find(&format!("title-{i}")).unwrap()).collect();
+            assert_eq!(now, rest, "after {k:?}, frame {f}");
+        }
+    }
+}

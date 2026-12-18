@@ -196,6 +196,7 @@ fn item(s: &Palette, i: usize, e: &Entry, title_marks: &[(usize, usize)], contex
     let title_color = if dim { c(OVERLAY0) } else { c(TEXT) };
     let mark = |(a, b): &(usize, usize), color: u32| Span::new(*a, *b).color(c(color)).bold();
     let title = text(e.title.as_str())
+        .key(format!("title-{i}"))
         .font(ROW)
         .color(title_color)
         .single_line()
@@ -217,7 +218,7 @@ fn item(s: &Palette, i: usize, e: &Entry, title_marks: &[(usize, usize)], contex
             .shrink()
             .spans(context_marks.iter().map(|m| mark(m, LAVENDER)).collect::<Vec<_>>())
     });
-    let mut r = row()
+    let r = row()
         .key(Palette::row_key(i))
         .role("option")
         .label(e.title.as_str())
@@ -235,10 +236,10 @@ fn item(s: &Palette, i: usize, e: &Entry, title_marks: &[(usize, usize)], contex
             s.run_row(i);
             tx.focus("query", false);
         });
-    if on {
-        r = r.child(el().pin(Some(0.0), Some(8.0), None, Some(8.0)).w(3.0).radius(1.5).fill(c(MAUVE)));
-    }
-    r.child(icon(s, e, on))
+    // The accent bar is always there (clear when not selected), so moving the selection changes
+    // colors only and no row's children shift.
+    r.child(el().pin(Some(0.0), Some(8.0), None, Some(8.0)).w(3.0).radius(1.5).fill(if on { c(MAUVE) } else { Color::TRANSPARENT }))
+        .child(icon(s, e, on))
         .child(title)
         .children(context)
         .child(spacer())
