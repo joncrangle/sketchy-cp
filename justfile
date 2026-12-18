@@ -1,13 +1,14 @@
 default:
     @just --list
 
-# Build, copy to bin/ (the path sketchybar and aerospace call) and sign ad hoc.
-# Re-signing changes the binary's identity, so macOS may ask for Accessibility again.
+# Build, sign ad hoc and move into bin/. The move swaps in a new file, so a running daemon keeps
+# its own copy. Re-signing changes the binary's identity, so macOS may ask for Accessibility again.
 install:
     cargo build --release
     mkdir -p bin
-    cp target/release/sketchy-cp bin/sketchy-cp
-    codesign --force -s - bin/sketchy-cp
+    cp target/release/sketchy-cp bin/sketchy-cp.new
+    codesign --force -s - bin/sketchy-cp.new
+    mv -f bin/sketchy-cp.new bin/sketchy-cp
 
 test:
     cargo test
