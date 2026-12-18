@@ -340,6 +340,6 @@ fn footer(s: &Palette) -> El {
         .child(spacer())
         .child(hint("↑↓", "select"))
         .child(hint("↩", "run"))
-        .child(hint("⇥", "scope"))
+        .child(hint("tab", "scope"))
         .child(hint("esc", "close"))
 }
