@@ -1,0 +1,19 @@
+[package]
+name = "sketchy-cp"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Catppuccin command palette for the hidden macOS menu bar, built with Rune"
+
+[[bin]]
+name = "sketchy-cp"
+path = "src/main.rs"
+
+[dependencies]
+rune = { git = "https://github.com/anomalyco/rune", rev = "ad6e29737437557e48a6b41798d3425ecc6f7dc0" }
+neo_frizbee = { version = "0.13.3", default-features = false, features = ["std", "match_end_col"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
