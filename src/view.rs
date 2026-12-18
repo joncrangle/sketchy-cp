@@ -3,7 +3,7 @@
 
 use rune::{Color, Cx, El, GrowthSpec, ScrollSpec, Span, SystemMaterial, Tx, col, el, row, spacer, text, text_input};
 
-use crate::model::{Action, Bar, Entry, Kind, Shortcut};
+use crate::model::{APPLE_MENU, Action, Bar, Entry, Kind, Shortcut};
 use crate::palette::{Load, Palette, Row, Scope};
 use crate::theme::*;
 
@@ -19,6 +19,7 @@ const MENU_BAR: &str = "\u{f035c}"; // nf-md-menu
 const DOCK: &str = "\u{f10a9}"; // nf-md-dock_bottom
 const BOTH: &str = "\u{f0379}"; // nf-md-monitor
 const LOCK: &str = "\u{f033e}"; // nf-md-lock
+const APPLE: &str = "\u{f0035}"; // nf-md-apple
 
 /// Window-wide fallback for keys nothing focused took, so the palette stays drivable if the
 /// query field ever loses focus.
@@ -266,6 +267,7 @@ fn icon(s: &Palette, e: &Entry, on: bool) -> El {
                 slot.child(text(extra_glyph(&e.title)).font(GLYPH).color(tint))
             }
         }
+        (Kind::Menu, _) if e.group == APPLE_MENU => slot.child(text(APPLE).font(GLYPH).color(tint).opacity(if on { 1.0 } else { 0.5 })),
         _ => slot.child(text(s.icons.glyph(&s.app_name)).font(app_glyph(15.0)).color(tint).opacity(if on { 1.0 } else { 0.5 })),
     }
 }

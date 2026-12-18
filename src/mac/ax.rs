@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 use std::time::Duration;
 
 use super::cf::{self, AX_SUCCESS, AXUIElementRef, CFTypeRef, Owned, Pid};
-use crate::model::Shortcut;
+use crate::model::{APPLE_MENU, Shortcut};
 
 /// Deepest submenu walked and most items kept, so a pathological app can't stall the palette.
 const MAX_DEPTH: usize = 6;
@@ -130,7 +130,7 @@ pub fn menu_items(pid: Pid) -> Vec<RawMenuItem> {
     let Some(bar) = copy_attr(app.get(), &a.menu_bar) else { return out };
     let Some(tops) = copy_attr(bar.get(), &a.children) else { return out };
     for (i, top) in cf::array_items(tops.get()).into_iter().enumerate() {
-        let title = string_attr(top.get(), &a.title).unwrap_or_else(|| if i == 0 { "Apple".into() } else { String::new() });
+        let title = if i == 0 { APPLE_MENU.into() } else { string_attr(top.get(), &a.title).unwrap_or_default() };
         if title.is_empty() {
             continue;
         }

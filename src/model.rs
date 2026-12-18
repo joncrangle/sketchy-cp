@@ -68,6 +68,8 @@ pub struct Entry {
 }
 
 pub const CRUMB: &str = " › ";
+/// The group of the first top-level menu, the system-wide Apple menu.
+pub const APPLE_MENU: &str = "Apple";
 
 impl Entry {
     pub fn new(kind: Kind, title: impl Into<String>, context: impl Into<String>, group: impl Into<String>, action: Action) -> Entry {
