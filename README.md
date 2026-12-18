@@ -75,8 +75,8 @@ ctrl-alt-space = 'exec-and-forget /path/to/sketchy-cp toggle'
 | ⇥ / ⇧⇥, ⌘1–⌘4 | scope: All, Menus, Extras, System |
 | esc | clear the query, then close |
 
-With nothing typed, items are grouped under their top-level menu. Disabled items are dimmed and
-can't be run.
+With nothing typed, items are grouped under their top-level menu, starting with the front app's
+own menus. The Apple menu comes after them. Disabled items are dimmed and can't be run.
 
 Search runs on [`neo_frizbee`](https://crates.io/crates/neo_frizbee), the matcher behind
 [fff](https://github.com/dmtrKovalenko/fff.nvim), set up the same way fff sets it up.

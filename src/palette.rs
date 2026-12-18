@@ -6,7 +6,7 @@ use rune::{AppHandle, Key, KeyEvent, TextEdit, Tx};
 
 use crate::bars::Bars;
 use crate::icons::AppIcons;
-use crate::model::{Action, Entry, Kind, system_entries};
+use crate::model::{APPLE_MENU, Action, Entry, Kind, system_entries};
 use crate::search::{Hit, rank};
 
 /// Rows listed at most (only the visible ones are built).
@@ -233,7 +233,10 @@ impl Palette {
     /// the data changes, not on every keystroke.
     fn refresh_entries(&mut self) {
         self.entries.clear();
-        self.entries.extend(self.menus.iter().cloned());
+        // The app's own menus first; the Apple menu is the same in every app, so it goes last.
+        let (apple, app): (Vec<_>, Vec<_>) = self.menus.iter().cloned().partition(|e| e.group == APPLE_MENU);
+        self.entries.extend(app);
+        self.entries.extend(apple);
         self.entries.extend(self.extras.iter().cloned());
         if self.manage_bars {
             self.entries.extend(system_entries(self.bars.menu_hidden, self.bars.dock_hidden));

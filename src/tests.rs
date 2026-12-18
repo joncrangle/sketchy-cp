@@ -82,18 +82,18 @@ fn typos_are_forgiven_on_longer_words() {
 fn arrows_and_emacs_keys_move_over_headings() {
     let (p, _) = recording();
     let mut rt = runtime(p);
-    assert_eq!(selected_title(&rt), "About This Mac");
-    for _ in 0..6 {
+    assert_eq!(selected_title(&rt), "About Finder", "the app's own menu comes first");
+    for _ in 0..4 {
         press(&mut rt, Key::Down);
     }
-    // Six down from the first Apple item crosses the Finder heading.
-    assert_eq!(selected_title(&rt), "About Finder");
+    // Four down from the first Finder item crosses the File heading.
+    assert_eq!(selected_title(&rt), "New Finder Window");
     key(&mut rt, Key::Text("p".into()), Mods { ctrl: true, ..Mods::default() });
-    assert_eq!(selected_title(&rt), "Log Out User…");
+    assert_eq!(selected_title(&rt), "Hide Finder");
     assert_eq!(rt.state.query.text, "", "ctrl-p moved, it didn't type");
     press(&mut rt, Key::Up);
     press(&mut rt, Key::PageUp);
-    assert_eq!(selected_title(&rt), "About This Mac", "clamped at the top");
+    assert_eq!(selected_title(&rt), "About Finder", "clamped at the top");
 }
 
 #[test]
@@ -150,7 +150,7 @@ fn escape_clears_then_closes_and_disabled_items_do_nothing() {
     assert!(log.lock().unwrap().is_empty(), "clicking disabled Cut runs nothing");
     press(&mut rt, Key::Escape);
     assert_eq!(rt.state.query.text, "");
-    assert_eq!(selected_title(&rt), "About This Mac");
+    assert_eq!(selected_title(&rt), "About Finder");
 }
 
 #[test]
@@ -257,13 +257,15 @@ fn keep_bars_hides_the_system_scope() {
 fn moving_the_selection_doesnt_shift_row_text() {
     let (p, _) = recording();
     let mut rt = runtime(p);
-    // The six Apple items, two with shortcuts, all on screen without scrolling.
-    let rest: Vec<_> = (1..7).map(|i| rt.find(&format!("title-{i}")).unwrap()).collect();
+    // Finder's four items and the first two under File (row 5 is its heading), all with
+    // shortcuts but one and all on screen without scrolling.
+    let rows = [1, 2, 3, 4, 6, 7];
+    let rest: Vec<_> = rows.iter().map(|i| rt.find(&format!("title-{i}")).unwrap()).collect();
     for k in std::iter::repeat_n(Key::Down, 5).chain(std::iter::repeat_n(Key::Up, 5)) {
         rt.key(KeyEvent { key: k.clone(), mods: Mods::default() });
         for f in 0..20 {
             rt.frame(1.0 / 120.0);
-            let now: Vec<_> = (1..7).map(|i| rt.find(&format!("title-{i}")).unwrap()).collect();
+            let now: Vec<_> = rows.iter().map(|i| rt.find(&format!("title-{i}")).unwrap()).collect();
             assert_eq!(now, rest, "after {k:?}, frame {f}");
         }
     }
