@@ -170,10 +170,10 @@ fn walk_menu(menu: AXUIElementRef, path: &mut Vec<String>, out: &mut Vec<RawMenu
             path.pop();
             continue;
         }
-        let key = cf::to_string(v[2])
-            .filter(|k| !k.trim().is_empty())
-            .map(|k| k.to_uppercase())
-            .or_else(|| cf::to_i64(v[4]).and_then(glyph_key));
+        // A glyph overrides the character, which for keys like ⌫ is an unprintable control code.
+        let key = cf::to_i64(v[4]).and_then(glyph_key).or_else(|| {
+            cf::to_string(v[2]).filter(|k| !k.trim().is_empty() && !k.chars().any(char::is_control)).map(|k| k.to_uppercase())
+        });
         let shortcut = key.map(|key| {
             let mods = cf::to_i64(v[3]).unwrap_or(0);
             Shortcut { shift: mods & 1 != 0, alt: mods & 2 != 0, ctrl: mods & 4 != 0, cmd: mods & 8 == 0, key }

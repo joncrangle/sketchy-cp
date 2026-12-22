@@ -41,6 +41,13 @@ pub struct CGPoint {
     pub y: f64,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Default, Debug)]
+struct CGRect {
+    origin: CGPoint,
+    size: CGPoint,
+}
+
 #[link(name = "CoreFoundation", kind = "framework")]
 unsafe extern "C" {
     pub static kCFTypeArrayCallBacks: CFArrayCallBacks;
@@ -106,6 +113,10 @@ unsafe extern "C" {
     pub fn AXValueGetValue(v: CFTypeRef, kind: u32, out: *mut c_void) -> bool;
 
     pub fn CGWindowListCopyWindowInfo(option: u32, relative_to: u32) -> CFArrayRef;
+    fn CGEventCreate(source: CFTypeRef) -> CFTypeRef;
+    fn CGEventGetLocation(event: CFTypeRef) -> CGPoint;
+    fn CGGetDisplaysWithPoint(point: CGPoint, max: u32, displays: *mut u32, count: *mut u32) -> i32;
+    fn CGDisplayBounds(display: u32) -> CGRect;
     pub static kCGWindowOwnerPID: CFStringRef;
     pub static kCGWindowOwnerName: CFStringRef;
     pub static kCGWindowLayer: CFStringRef;
@@ -120,6 +131,17 @@ unsafe extern "C" {
     pub fn signal(sig: i32, handler: usize) -> usize;
     pub fn flock(fd: i32, op: i32) -> i32;
     pub fn confstr(name: i32, buf: *mut c_char, len: usize) -> usize;
+}
+
+/// Height in points of the display the pointer is on.
+pub fn pointer_display_height() -> Option<f32> {
+    // SAFETY: the event is released by Owned; out-pointers are valid locals.
+    unsafe {
+        let event = Owned::take(CGEventCreate(ptr::null()))?;
+        let (mut id, mut count) = (0, 0);
+        let err = CGGetDisplaysWithPoint(CGEventGetLocation(event.get()), 1, &raw mut id, &raw mut count);
+        (err == 0 && count > 0).then(|| CGDisplayBounds(id).size.y as f32)
+    }
 }
 
 /// An owned CoreFoundation object: released on drop, retained on clone. AX elements and CF

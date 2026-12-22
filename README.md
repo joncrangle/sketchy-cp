@@ -12,7 +12,7 @@ SIGTERM/SIGINT/SIGHUP/SIGQUIT, a panic or logout. Only one daemon runs at a time
 ## Requirements
 
 - macOS, plus a recent Rust toolchain and [just](https://github.com/casey/just)
-- Fonts: [LiterationMono Nerd Font](https://www.nerdfonts.com/) and
+- Fonts, for icons (text is Inter, which is bundled): [LiterationMono Nerd Font](https://www.nerdfonts.com/) and
   [sketchybar-app-font](https://github.com/kvndrsslr/sketchybar-app-font). App glyphs are looked up
   through `$CONFIG_DIR/app_icons.lua`, falling back to `~/.config/sketchybar/app_icons.lua`. Apps
   that aren't in that file get a generic glyph.
@@ -42,8 +42,8 @@ sketchy-cp quit                 # restore the bars and exit
 sketchy-cp dump                 # print what the palette would list for the front app
 ```
 
-SIGKILL can't be caught, so if the daemon is killed that way, run `sketchy-cp bars show` (or
-start the daemon and `quit` it) to get the bars back.
+SIGKILL can't be caught, so if the daemon is killed that way, run `sketchy-cp bars show` to get
+the bars back. The `show` commands work without a daemon.
 
 ### SketchyBar and AeroSpace
 

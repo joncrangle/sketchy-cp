@@ -61,7 +61,7 @@ pub enum Load {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Row {
-    Header { title: String, count: usize },
+    Header { title: String },
     Item(Hit),
 }
 
@@ -194,8 +194,12 @@ impl Palette {
         self.rebuild();
     }
 
+    pub fn step_scope(&mut self, by: isize) {
+        self.set_scope(self.scope.step(self.scopes(), by));
+    }
+
     /// Whether this daemon hides the menu bar and Dock (not with `--keep-bars`). Without it the
-    /// System scope and the bar state in the footer would only show toggles that do nothing.
+    /// System scope would only show toggles that do nothing.
     pub fn set_manage_bars(&mut self, on: bool) {
         self.manage_bars = on;
         if !self.scopes().contains(&self.scope) {
@@ -219,10 +223,17 @@ impl Palette {
             self.rebuild();
             return;
         }
-        let keep = self.selected().map(|e| (e.title.clone(), e.context.clone()));
+        // Two windows can share a title, so remember which of the look-alikes was picked.
+        let same = |p: &Palette, i: usize, title: &str, context: &str| {
+            matches!(&p.rows[i], Row::Item(h) if p.entries[h.entry].title == title && p.entries[h.entry].context == context)
+        };
+        let keep = self.selected().map(|e| (e.title.clone(), e.context.clone())).zip(self.sel).map(|((title, context), sel)| {
+            let nth = (0..sel).filter(|&i| same(self, i, &title, &context)).count();
+            (title, context, nth)
+        });
         self.rebuild();
-        if let Some((title, context)) = keep
-            && let Some(i) = self.rows.iter().position(|r| matches!(r, Row::Item(h) if self.entries[h.entry].title == title && self.entries[h.entry].context == context))
+        if let Some((title, context, nth)) = keep
+            && let Some(i) = (0..self.rows.len()).filter(|&i| same(self, i, &title, &context)).nth(nth)
         {
             self.sel = Some(i);
             self.moved = true;
@@ -260,7 +271,7 @@ impl Palette {
                     Kind::Extra => "Menu bar extras".to_owned(),
                     _ => group,
                 };
-                self.rows.push(Row::Header { title, count: end - i });
+                self.rows.push(Row::Header { title });
                 self.rows.extend(hits[i..end].iter().cloned().map(Row::Item));
                 i = end;
             }
@@ -330,7 +341,7 @@ impl Palette {
             (_, Some("d")) if m.ctrl => self.move_by(PAGE, tx),
             (_, Some("u")) if m.ctrl => self.move_by(-PAGE, tx),
             (Key::Tab, _) => {
-                self.set_scope(self.scope.step(self.scopes(), if m.shift { -1 } else { 1 }));
+                self.step_scope(if m.shift { -1 } else { 1 });
                 Self::scroll_to_top(tx);
             }
             (Key::Escape, _) => {

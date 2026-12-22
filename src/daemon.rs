@@ -48,18 +48,18 @@ pub fn run(keep_bars: bool) -> i32 {
         }
     };
     // Ask once at launch; the palette explains the rest if it's refused.
+    ax::is_trusted(true);
     if !keep_bars {
-        ax::is_trusted(true);
         bars::start();
     }
 
     let icons = Arc::new(AppIcons::load());
     let spec = AppSpec::<Palette> {
-        families: (theme::FAMILY, theme::FAMILY),
+        families: (theme::SANS, theme::FAMILY),
         on_key: Some(view::on_key),
         ..AppSpec::new("sketchy-cp", view::SIZE, || unreachable!("state comes from App::init"), view::view)
     };
-    let app = App::new(spec).windowless().accessory().keep_running().window_options(WindowOptions::launcher_panel());
+    let app = App::new(spec).windowless().accessory().keep_running().window_options(WindowOptions::launcher_panel().macos(|m| m.corner_radius(view::RADIUS).shadow(true)));
     let me = app.handle();
     let exec: Exec = Arc::new(execute);
     let init_me = me.clone();
@@ -229,7 +229,9 @@ fn show(me: &AppHandle<Palette>) {
         tx.focus("query", false);
         Palette::scroll_to_top(tx);
     });
-    me.place(DisplayTarget::UnderPointer, OverlayPlacement::Edge { edge: ScreenEdge::Top, margin: 140.0, align: Align::Center, inset: 0.0 });
+    // Centered, with a bit over a third of the spare height above.
+    let margin = cf::pointer_display_height().map_or(140.0, |h| ((h - view::SIZE.1) * 0.354).max(0.0).round());
+    me.place(DisplayTarget::UnderPointer, OverlayPlacement::Edge { edge: ScreenEdge::Top, margin, align: Align::Center, inset: 0.0 });
     me.open();
     if !trusted {
         return;
