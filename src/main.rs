@@ -57,6 +57,8 @@ fn main() {
                     println!("{reply}");
                     0
                 }
+                // A killed daemon leaves the bars hidden, so `show` works without one.
+                Err(_) if repair(&args) => 0,
                 Err(e) => {
                     eprintln!("sketchy-cp: daemon not reachable at {} ({e}); start it with `sketchy-cp daemon`", ipc::socket_path().display());
                     1
@@ -67,12 +69,32 @@ fn main() {
     std::process::exit(code);
 }
 
+/// `menubar show`, `dock show` or `bars show` with no daemon running: put the bars back directly.
+fn repair(args: &[String]) -> bool {
+    let (menu, dock) = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["menubar", "show"] => (true, false),
+        ["dock", "show"] => (false, true),
+        ["bars", "show"] => (true, true),
+        _ => return false,
+    };
+    // A daemon that holds the lock but doesn't answer is starting or stopping and owns the bars.
+    let Ok(Some(_lock)) = lock::acquire() else { return false };
+    if menu {
+        mac::skylight::apply_menu_bar(false);
+    }
+    if dock {
+        mac::dock::apply_dock(false);
+    }
+    println!("no daemon running; shown directly");
+    true
+}
+
 fn preview() {
     let (w, h) = view::SIZE;
     let pad = view::PREVIEW_PAD * 2.0;
     rune::run(AppSpec {
         scenes: fixtures::SCENES,
-        families: (theme::FAMILY, theme::FAMILY),
+        families: (theme::SANS, theme::FAMILY),
         on_key: Some(view::on_key),
         ..AppSpec::new("sketchy-cp", (w + pad, h + pad), fixtures::palette, view::view)
     });

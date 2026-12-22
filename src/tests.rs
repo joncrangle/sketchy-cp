@@ -12,6 +12,7 @@ use crate::view::{self, view};
 fn runtime(p: Palette) -> Runtime<Palette> {
     let env = Env { system_dark: true, scale: 2.0 };
     let mut rt = Runtime::new(p, view, view::SIZE, env);
+    rt.on_key = Some(view::on_key); // as the daemon wires it
     rt.frame(0.0);
     rt
 }
@@ -268,5 +269,83 @@ fn moving_the_selection_doesnt_shift_row_text() {
             let now: Vec<_> = rows.iter().map(|i| rt.find(&format!("title-{i}")).unwrap()).collect();
             assert_eq!(now, rest, "after {k:?}, frame {f}");
         }
+    }
+}
+
+#[test]
+fn a_late_read_keeps_the_picked_one_of_two_same_named_windows() {
+    let (mut p, _) = recording();
+    let bars = p.bars;
+    let windows = || (0..3).map(|_| crate::model::Entry::menu(&["Window".to_owned()], "Untitled", Action::Press(None))).collect::<Vec<_>>();
+    let g = p.begin(Some(7), Some("Editor".into()), true, bars);
+    p.set_menus(g, 7, windows());
+    let mut rt = runtime(p);
+    press(&mut rt, Key::Down);
+    let picked = rt.state.sel;
+    rt.state.set_menus(g, 7, windows());
+    assert_eq!(rt.state.sel, picked);
+}
+
+#[test]
+fn the_pill_steps_the_scope_and_runs_the_selection() {
+    let (p, log) = recording();
+    let mut rt = runtime(p);
+    for key in ["next-scope", "run"] {
+        let (x, y) = rt.find(key).expect(key);
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        settle(&mut rt);
+    }
+    assert_eq!(rt.state.scope, Scope::Menus);
+    assert_eq!(*log.lock().unwrap(), vec!["press"], "the click reached the pill, not the row under it");
+}
+
+#[test]
+fn the_last_row_stops_clear_of_the_pill() {
+    let mut rt = runtime(big(200));
+    for _ in 0..30 {
+        press(&mut rt, Key::PageDown);
+    }
+    for _ in 0..30 {
+        rt.frame(1.0 / 60.0);
+    }
+    let last = rt.state.sel.unwrap();
+    assert_eq!(last, rt.state.rows.len() - 1);
+    let (_, y) = rt.find(&Palette::row_key(last)).expect("last row on screen");
+    assert!(y < view::SIZE.1 - 42.0, "got y = {y}");
+}
+
+#[test]
+fn clicking_the_badge_doesnt_run_the_row_under_it() {
+    let (p, log) = recording();
+    let mut rt = runtime(p);
+    let (x, y) = rt.find("app").expect("badge");
+    rt.pointer_down(x, y);
+    rt.pointer_up(x, y);
+    settle(&mut rt);
+    assert!(log.lock().unwrap().is_empty());
+}
+
+#[test]
+fn tab_and_typing_work_wherever_was_clicked() {
+    let spots = [("badge", 27.0, 455.0), ("pill edge", 763.0 - 6.0, 455.0), ("heading", 300.0, 76.0), ("header gap", 400.0, 5.0)];
+    for (name, x, y) in spots {
+        let mut rt = runtime(recording().0);
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        settle(&mut rt);
+        press(&mut rt, Key::Tab);
+        assert_eq!(rt.state.scope, Scope::Menus, "tab after clicking the {name}");
+        press(&mut rt, Key::Tab);
+        assert_eq!(rt.state.scope, Scope::Extras, "one step per tab");
+        rt.pointer_down(x, y);
+        rt.pointer_up(x, y);
+        settle(&mut rt);
+        for ch in ["w", "i", "x"] {
+            typed(&mut rt, ch);
+        }
+        press(&mut rt, Key::Backspace);
+        assert_eq!(rt.state.query.text, "wi", "typing after clicking the {name}");
+        assert_eq!(selected_title(&rt), "Wi‑Fi");
     }
 }

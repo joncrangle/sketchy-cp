@@ -30,7 +30,7 @@ pub fn apply_dock(hide: bool) {
     run("/usr/bin/killall", &["Dock"]);
     for _ in 0..30 {
         std::thread::sleep(Duration::from_millis(100));
-        if run("/usr/bin/pgrep", &["Dock"]) {
+        if run("/usr/bin/pgrep", &["-x", "Dock"]) {
             return;
         }
     }

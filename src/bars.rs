@@ -5,7 +5,7 @@
 //! A mutex serialises changes; it is never held across an Accessibility call, which can block for
 //! as long as the app takes to answer.
 
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock, TryLockError};
 use std::time::{Duration, Instant};
 
@@ -22,14 +22,19 @@ struct State {
     bars: Bars,
     /// A status-item click has the menu bar out; the tick leaves it alone until it's done.
     revealing: bool,
-    /// Shutdown has restored both; nothing may hide them again.
-    stopping: bool,
+}
+
+/// Shutdown is restoring both; nothing may hide them again. Outside the mutex so `restore` can
+/// set it even when it can't get the lock.
+static STOPPING: AtomicBool = AtomicBool::new(false);
+
+fn stopping() -> bool {
+    STOPPING.load(Ordering::SeqCst)
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
     bars: Bars { menu_hidden: false, dock_hidden: false },
     revealing: false,
-    stopping: false,
 });
 /// The last settled state, readable without waiting on a Dock restart that holds the mutex.
 static SNAPSHOT: AtomicU8 = AtomicU8::new(0);
@@ -63,7 +68,7 @@ fn changed(b: Bars) {
 pub fn start() {
     {
         let mut s = lock();
-        if s.stopping {
+        if stopping() {
             return;
         }
         s.bars = Bars { menu_hidden: true, dock_hidden: true };
@@ -77,7 +82,7 @@ pub fn start() {
             loop {
                 std::thread::sleep(Duration::from_secs(1));
                 let s = lock();
-                if s.stopping {
+                if stopping() {
                     return;
                 }
                 if s.bars.menu_hidden && !s.revealing {
@@ -92,6 +97,7 @@ pub fn start() {
 /// Safe to call from a panic hook: if the lock can't be had within a second (its holder may be
 /// the panicking thread), it restores without it.
 pub fn restore() {
+    STOPPING.store(true, Ordering::SeqCst);
     let deadline = Instant::now() + Duration::from_secs(1);
     let mut guard = loop {
         match STATE.try_lock() {
@@ -102,7 +108,6 @@ pub fn restore() {
         }
     };
     if let Some(s) = guard.as_mut() {
-        s.stopping = true;
         s.bars = Bars { menu_hidden: false, dock_hidden: false };
     }
     publish(Bars { menu_hidden: false, dock_hidden: false });
@@ -114,7 +119,7 @@ pub fn restore() {
 /// were already hidden.
 pub fn set(bar: Bar, hidden: Option<bool>) -> Bars {
     let mut s = lock();
-    if s.stopping {
+    if stopping() {
         return s.bars;
     }
     let before = s.bars;
@@ -146,7 +151,7 @@ pub fn set(bar: Bar, hidden: Option<bool>) -> Bars {
 pub fn click_extra(el: &Owned) -> bool {
     let hidden = {
         let mut s = lock();
-        if s.stopping {
+        if stopping() {
             return false;
         }
         s.revealing = true;
@@ -159,7 +164,7 @@ pub fn click_extra(el: &Owned) -> bool {
     let ok = ax::press_extra(el);
     let mut s = lock();
     s.revealing = false;
-    if s.bars.menu_hidden && !s.stopping {
+    if s.bars.menu_hidden && !stopping() {
         skylight::apply_menu_bar(true);
     }
     ok

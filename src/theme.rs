@@ -1,4 +1,4 @@
-//! Catppuccin Mocha, the palette the bar, borders and terminal already use.
+//! Catppuccin Mocha, plus the in-between shades the panel uses.
 #![allow(dead_code)] // the full palette, not just the colours in use today
 
 use rune::Color;
@@ -35,26 +35,38 @@ pub fn ca(hex: u32, alpha: f32) -> Color {
     Color::srgb(hex).alpha(alpha)
 }
 
-/// The bar's font, so the palette reads as part of it. Nerd Font glyphs come along for free.
+/// Shades between the palette's own steps, for surfaces, edges and secondary text.
+pub const EDGE: u32 = 0x535362;
+pub const SELECTED: u32 = 0x2a2b3d;
+pub const HOVERED: u32 = 0x242535;
+pub const PLACEHOLDER: u32 = 0x878ca5;
+pub const MUTED: u32 = 0x9da3bd;
+pub const PILL: u32 = 0x22232b;
+pub const PILL_EDGE: u32 = 0x525258;
+pub const CAP: u32 = 0x2c2e38;
+pub const CAP_EDGE: u32 = 0x4f535f;
+
+/// Bundled with Rune.
+pub const SANS: &str = "Inter";
+/// The bar's font, used here for its Nerd Font glyphs.
 pub const FAMILY: &str = "LiterationMono Nerd Font";
-pub const MONO: Family = Family::Named(FAMILY);
 /// kvndrsslr's sketchybar-app-font: `:safari:` shapes into Safari's glyph.
 pub const APP_FONT: Family = Family::Named("sketchybar-app-font");
 
-pub const fn style(size: f32, weight: f32) -> TextStyle {
-    let mut s = TextStyle::new(size, weight);
-    s.family = MONO;
+pub const QUERY: TextStyle = TextStyle::new(15.0, 400.0).tracking(-0.16).lh(22.0);
+pub const ROW: TextStyle = TextStyle::new(13.0, 400.0).tracking(-0.13);
+pub const ROW_BOLD: TextStyle = TextStyle::new(13.0, 600.0).tracking(-0.13);
+pub const SMALL: TextStyle = TextStyle::new(12.5, 400.0).tracking(-0.13);
+pub const SMALL_BOLD: TextStyle = TextStyle::new(12.0, 500.0);
+pub const LABEL: TextStyle = TextStyle::new(12.0, 600.0);
+pub const KEYCAP: TextStyle = TextStyle::new(11.0, 500.0);
+
+/// A Nerd Font glyph.
+pub const fn glyph(size: f32) -> TextStyle {
+    let mut s = TextStyle::new(size, 400.0);
+    s.family = Family::Named(FAMILY);
     s
 }
-
-pub const QUERY: TextStyle = style(17.0, 400.0).lh(24.0);
-pub const ROW: TextStyle = style(13.5, 400.0);
-pub const ROW_BOLD: TextStyle = style(13.5, 700.0);
-pub const SMALL: TextStyle = style(11.5, 400.0);
-pub const SMALL_BOLD: TextStyle = style(11.5, 700.0);
-pub const LABEL: TextStyle = style(10.5, 700.0);
-pub const KEYCAP: TextStyle = style(11.0, 400.0);
-pub const GLYPH: TextStyle = style(15.0, 400.0);
 
 pub const fn app_glyph(size: f32) -> TextStyle {
     let mut s = TextStyle::new(size, 400.0);
